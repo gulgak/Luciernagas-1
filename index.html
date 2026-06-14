@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Luciérnagas · Karaoke</title>
+<meta name="description" content="Practica y graba Fireflies en tu tono. Sube tu música, baja el tono y graba tu voz." />
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#0d1230" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Luciérnagas" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" type="image/png" href="./icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<main class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="spark" aria-hidden="true"></span>
+      <h1>Luciérnagas</h1>
+    </div>
+    <p class="tagline">Practica y graba en tu tono</p>
+  </header>
+
+  <!-- LOAD SONG -->
+  <section class="card load-card" id="loadCard">
+    <label class="filebtn" for="fileInput">
+      <span class="filebtn-ico">♪</span>
+      <span class="filebtn-txt">
+        <strong id="songName">Cargar canción (MP3)</strong>
+        <small id="songHint">Toca para elegir el instrumental desde tu móvil</small>
+      </span>
+    </label>
+    <input id="fileInput" type="file" accept="audio/*" hidden />
+  </section>
+
+  <!-- LYRICS -->
+  <section class="card lyrics-card">
+    <div class="card-head">
+      <h2>Letra</h2>
+      <div class="head-actions">
+        <button class="ghost" id="syncBtn">Sincronizar</button>
+        <button class="ghost" id="editLyricsBtn">Editar</button>
+      </div>
+    </div>
+    <div id="lyricsView" class="lyrics-view" tabindex="0">
+      <p class="lyrics-empty">Aún no hay letra. Toca <strong>Editar</strong> para pegarla, o sube un archivo <strong>.lrc</strong> si ya viene con tiempos.</p>
+    </div>
+    <div id="lyricsEdit" class="lyrics-edit" hidden>
+      <textarea id="lyricsArea" placeholder="Pega aquí la letra (una línea por verso)…"></textarea>
+      <div class="edit-actions">
+        <button class="primary" id="saveLyricsBtn">Guardar letra</button>
+        <label class="ghost filelabel" for="lrcInput">Subir .lrc</label>
+        <input id="lrcInput" type="file" accept=".lrc,.txt,text/plain" hidden />
+        <button class="ghost" id="cancelLyricsBtn">Cancelar</button>
+      </div>
+      <p class="edit-hint">Para que se resalte sola con la música: guarda la letra y luego usa <strong>Sincronizar</strong>.</p>
+    </div>
+  </section>
+
+  <!-- SYNC BAR (overlay durante sincronización manual) -->
+  <div id="syncBar" class="sync-bar" hidden>
+    <div class="sync-info">
+      <small>Sincronizando · toca al empezar cada frase</small>
+      <strong id="syncCurrent">—</strong>
+    </div>
+    <div class="sync-actions">
+      <button class="primary big" id="syncTap">Marcar frase</button>
+      <div class="sync-sub">
+        <button class="ghost" id="syncSave">Guardar</button>
+        <button class="ghost" id="syncCancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PITCH -->
+  <section class="card pitch-card">
+    <div class="card-head">
+      <h2>Tono</h2>
+      <button class="ghost" id="resetPitch">Reiniciar</button>
+    </div>
+    <div class="pitch-row">
+      <button class="round" id="pitchDown" aria-label="Bajar tono">−</button>
+      <div class="pitch-read">
+        <span id="pitchValue">0</span>
+        <small>semitonos</small>
+      </div>
+      <button class="round" id="pitchUp" aria-label="Subir tono">+</button>
+    </div>
+    <input type="range" id="pitchSlider" min="-6" max="6" step="1" value="0" />
+    <p class="pitch-note" id="pitchNote">Tono original</p>
+  </section>
+
+  <!-- VOZ ORIGINAL -->
+  <section class="card voice-card">
+    <div class="card-head">
+      <h2>Voz original</h2>
+      <em id="voiceVal" class="voice-val">100%</em>
+    </div>
+    <input type="range" id="voiceLevel" min="0" max="120" value="100" />
+    <p class="voice-note">Solo si la canción trae la voz del cantante: bájala para que te acompañe de fondo, o ponla a 0 para karaoke. Funciona con canciones en estéreo.</p>
+  </section>
+
+  <!-- TRANSPORT -->
+  <section class="card play-card">
+    <div class="transport">
+      <button class="play-btn" id="playBtn" aria-label="Reproducir" disabled>
+        <span class="ico-play">▶</span>
+        <span class="ico-pause" hidden>❚❚</span>
+      </button>
+      <div class="seek-wrap">
+        <input type="range" id="seek" min="0" max="1000" value="0" disabled />
+        <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTOTUNE -->
+  <section class="card tune-card">
+    <div class="card-head">
+      <h2>Autotune</h2>
+      <button class="switch" id="tuneSwitch" role="switch" aria-checked="false"><span class="knob"></span></button>
+    </div>
+    <p class="tune-key" id="tuneKey">Tonalidad: Mi♭ mayor</p>
+    <label class="slider-row">
+      <span>Corrección</span>
+      <input type="range" id="tuneStrength" min="0" max="100" value="85" />
+      <em id="tuneStrengthVal">85%</em>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="monitorChk" />
+      Oír mi voz al grabar (solo con auriculares)
+    </label>
+    <p class="tune-note">Corrige suave para que suene natural. Súbelo si quieres el efecto más marcado.</p>
+  </section>
+
+  <!-- RECORD -->
+  <section class="card rec-card">
+    <div class="card-head">
+      <h2>Grabar tu voz</h2>
+      <span class="rec-timer" id="recTimer" hidden>● <span id="recTime">0:00</span></span>
+    </div>
+    <p class="rec-hint">Usa <strong>auriculares con cable</strong> para que salga limpio. Al grabar, la canción empieza desde el principio y se graba junto con tu voz.</p>
+    <button class="rec-btn" id="recBtn" disabled>
+      <span id="recLabel">Grabar</span>
+    </button>
+    <div class="recordings" id="recordings"></div>
+  </section>
+
+  <footer class="foot">
+    <p>Hecho para cantar tranquilo. Tu música y tus grabaciones se guardan solo en este móvil.</p>
+  </footer>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="./tone.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

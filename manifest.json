@@ -1,0 +1,17 @@
+{
+  "name": "Luciérnagas · Karaoke",
+  "short_name": "Luciérnagas",
+  "description": "Practica y graba tu canción en tu propio tono.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070a1c",
+  "theme_color": "#0d1230",
+  "lang": "es",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
